@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>2026학년도 2학기 가원 스포츠리그</title>
+<link rel="stylesheet" href="style.css" />
+
+<!-- Firebase SDK (compat 버전 - 초보자용으로 가장 간단) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+
+<!-- ⚠️ firebase-config.sample.js 를 firebase-config.js 로 이름을 바꾸고 본인 설정값을 넣은 뒤 아래 경로를 맞춰주세요 -->
+<script src="firebase-config.js"></script>
+</head>
+<body>
+
+<header>
+  <h1>2026학년도 2학기 <span class="accent">가원 스포츠리그</span></h1>
+  <div class="live-indicator"><span class="dot"></span> 실시간 연결됨</div>
+</header>
+
+<nav class="tabs">
+  <button id="tab-schedule" class="active" onclick="switchTab('schedule')">📅 경기 일정·결과</button>
+  <button id="tab-search" onclick="switchTab('search')">🔍 통합검색</button>
+  <button id="tab-articles" onclick="switchTab('articles')">📰 경기기사</button>
+  <button id="tab-admin" onclick="switchTab('admin')">🔒 관리자</button>
+</nav>
+
+<main>
+
+  <!-- ===================== 경기 일정·결과 ===================== -->
+  <section id="page-schedule" class="page">
+    <div class="notice-box">
+      <strong>대회 전체 공지사항</strong><br>
+      - 경기 종료 후 결과는 조별 카톡방에 업로드<br>
+      - 스포츠퍼슨십 및 건전한 응원 문화 조성 협조<br>
+      - 경기·일정은 관리자가 입력하며, 화면은 새로고침 없이 자동 갱신됩니다.
+    </div>
+
+    <div class="grade-select">
+      <button class="active" data-grade="2학년">2학년 농구</button>
+      <button data-grade="1학년">1학년 농구</button>
+    </div>
+
+    <div class="stage-select">
+      <button class="active" data-stage="예선">조별예선</button>
+      <button data-stage="4강">4강</button>
+      <button data-stage="3,4위전">3·4위전</button>
+      <button data-stage="결승">결승</button>
+    </div>
+
+    <div class="group-select" id="group-select-box">
+      <button class="active" data-group="A">A조</button>
+      <button data-group="B">B조</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>일시</th><th>팀</th><th>결과</th><th>팀</th></tr>
+      </thead>
+      <tbody id="schedule-tbody"></tbody>
+    </table>
+
+    <div id="rank-box">
+      <h3 style="font-size:14px;margin-bottom:10px;color:#9aa0ac;">조별 순위</h3>
+      <table class="rank-table">
+        <thead>
+          <tr><th>순위</th><th>반</th><th>경기</th><th>승</th><th>패</th><th>득실</th><th>득점</th></tr>
+        </thead>
+        <tbody id="rank-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================== 통합검색 ===================== -->
+  <section id="page-search" class="page hidden">
+    <h2 style="font-size:17px;margin-bottom:10px;">🔍 전체 경기 통합검색</h2>
+    <div class="row-flex" style="margin-bottom:16px;">
+      <input type="text" id="search-input" placeholder="반 이름을 입력하세요 (예: 1반)" />
+      <button class="btn" style="width:auto;padding:10px 16px;" id="search-btn">검색</button>
+    </div>
+    <p style="font-size:12px;color:#9aa0ac;margin-bottom:14px;">반 이름을 입력하면 1·2학년 전체 경기에서 그 반이 나오는 경기를 모두 모아서 보여드려요.</p>
+    <div id="search-result"></div>
+  </section>
+
+  <!-- ===================== 경기기사 ===================== -->
+  <section id="page-articles" class="page hidden">
+    <h2 style="font-size:17px;margin-bottom:10px;">📰 경기 기사 업로드</h2>
+    <form id="article-form" style="margin-bottom:24px;">
+      <label>작성자</label>
+      <input type="text" id="article-author" placeholder="예: 2학년 3반 홍보팀" />
+      <label>제목</label>
+      <input type="text" id="article-title" placeholder="기사 제목" required />
+      <label>관련 경기 (선택)</label>
+      <input type="text" id="article-related" placeholder="예: 2학년 예선 1경기 1반:5반" />
+      <label>본문</label>
+      <textarea id="article-body" rows="5" placeholder="경기 내용을 작성해주세요" required></textarea>
+      <label>사진 URL (선택)</label>
+      <input type="url" id="article-image-url" placeholder="https://... (이미지 직접 주소)" />
+      <button type="submit" class="btn" style="margin-top:10px;">기사 등록</button>
+    </form>
+    <div id="article-list"></div>
+  </section>
+
+  <!-- ===================== 관리자 ===================== -->
+  <section id="page-admin" class="page hidden">
+    <div id="admin-login-box" class="login-box">
+      <h2>🔒 관리자 로그인</h2>
+      <p class="desc">등록된 관리자 이메일과 비밀번호로 로그인하세요.</p>
+      <form id="admin-login-form">
+        <input type="email" id="admin-email" placeholder="이메일" required />
+        <input type="password" id="admin-password" placeholder="비밀번호" required />
+        <button type="submit" class="btn">로그인</button>
+      </form>
+    </div>
+
+    <div id="admin-panel-box" class="admin-panel hidden">
+      <div class="row-flex" style="justify-content:space-between;margin-bottom:16px;">
+        <h2 style="font-size:17px;">경기 결과 관리</h2>
+        <button class="btn secondary" style="width:auto;padding:8px 14px;" id="admin-logout-btn">로그아웃</button>
+      </div>
+      <p style="font-size:12px;color:#9aa0ac;margin-bottom:14px;">점수와 상태를 입력하고 저장하면, 모든 학생 화면에 실시간으로 반영됩니다.</p>
+      <div id="admin-match-list"></div>
+    </div>
+  </section>
+
+</main>
+
+<p class="footer-note">결과·일정은 관리자가 입력하며, 사용자 화면은 새로고침 없이 자동 갱신됩니다.</p>
+
+<script src="app.js"></script>
+</body>
+</html>
