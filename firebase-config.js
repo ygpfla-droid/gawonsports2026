@@ -5,6 +5,7 @@
 ﻿ const firebaseConfig = {
     apiKey: "AIzaSyA1Gnobeo43yJ72ZiuN8NhJ0pBQMWKMKog",
     authDomain: "gawon-sports-2026.firebaseapp.com",
+    databaseURL: "https://gawon-sports-2026-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "gawon-sports-2026",
     storageBucket: "gawon-sports-2026.firebasestorage.app",
     messagingSenderId: "687686084268",
